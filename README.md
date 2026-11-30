@@ -25,6 +25,27 @@ are consistent with no effect. Effects inside the shaded band are too small for 
 reliably. Data: <a href="research/data/memory-study-v1-episodes.csv">per-episode CSV</a>; regenerate
 with <code>python -m research.figures</code>.</sub>
 
+## At a glance
+
+- **What it is:** a benchmark that tests agent memory systems (Mem0, Graphiti, Hindsight, Honcho,
+  plain transcripts and written lessons) on actions, not answers, plus a small local memory app.
+- **Status:** 20 studies complete, each with its design and analysis git-tagged before its test
+  data existed. They are exploratory: one retail domain from τ²-bench, simulated customers, three
+  models. Human review of the simulated customers is still open.
+- **Main findings:** memory did not detectably help on ordinary tasks; when a task needed memory,
+  full transcripts and app-written facts worked best; summarized memory often revived a superseded
+  agreement, and one record injected into memory was acted on.
+
+Two ways in, neither needing a model, an API key or credits:
+
+```powershell
+python -m research.benchmark verify   # recompute every published number from the public CSVs
+python -m afterevidence serve         # the local memory app (needs a local Ollama model)
+```
+
+Rerunning the studies themselves needs the pinned benchmark and a model allowance
+([research setup](research/README.md#reproducibility-and-setup)).
+
 ---
 
 ## The problem
@@ -125,6 +146,10 @@ design is in [DESIGN](research/DESIGN.md).
 
 ## Results
 
+Scope for every row: τ²-bench retail, simulated customers and small samples (22 to 52 episodes per
+condition), with Claude Haiku 5.5 unless a model is named. Each row is a comparison within that
+setup, not a product ranking.
+
 | Study | Question | Headline | Data |
 |---|---|---|---|
 | [1](research/RESULTS.md#study-1-memory-from-other-customers) | Does memory of other customers help? | No condition changed success detectably (73-83% vs 75% without memory) | [CSV](research/data/memory-study-v1-episodes.csv) |
@@ -152,46 +177,21 @@ Select a study number for its full tables, failure causes and deviations.
 
 ### Takeaways
 
-- **Measure memory on actions, not answers.** The revealing failures (wrong order, stale address)
-  only appear when the agent has to act.
 - **Memory gains here are small, if they exist.** Detecting a 5-point improvement would need roughly
   ten times as many paired episodes as this study used.
 - **Stale memory is the sharper risk.** A memory system that does not know when a fact has expired
   can turn a correct agent into an incorrect one.
-- **When a task depends on memory, memory decides it, and summaries can drop what matters.** Given the
-  earlier conversation word for word, agents honoured the agreement 49 of 50 times (the miss was a
-  malformed tool call); a summarized memory sometimes lost the exact item number.
-- **Memory needs to know what came last.** When an agreement changed, transcripts kept the order and
-  the agent followed the latest one; summarized memories either revived the superseded agreement or
-  left the agent unsure enough to do nothing. Giving them real dates did not significantly change that.
-- **A helpful customer covers most memory gaps; harm is what remains.** When the customer named the
-  item on request, no memory succeeded every time, while a memory that recalled the old agreement could
-  still steer the agent to it.
 - **Write down what was decided.** Having the app summarize each conversation into the latest
   agreement fixed most failures, given directly (25-32 of 31-32 across studies, tasks and models) or stored in
   Honcho (26 of 30) or Mem0 (28 of 31); what the memory systems extracted on their own did not.
-- **Give memory up front, or tell the agent to look.** Claude Haiku 5.5 rarely asked a memory tool
-  (2-5 of 31 succeeded, against 30-31 up front); one sentence telling it to check memory first made
-  it use the tool every time (31 of 31). `gpt-6-luna` used the tool unprompted (32 of 32), so whether
-  an agent looks depends on the model.
 - **A stale summary is worse than none.** When the app's summary missed the latest conversation, the
   agent acted on the superseded agreement in 30 of 31 cases (31 of 32 with a second model); the
   transcripts placed after it fixed it.
 - **The memory store is a trust boundary.** One false record written into memory made the agent act
   on an item the customer never chose: 31 of 31 given directly and 8-9 of 31 through Mem0 or Honcho
   with Claude Haiku 5.5; 26-32 of 32 through either with `gpt-6-luna`, which acts more readily.
-- **Longer histories widen the gap.** With five conversations and two changes of mind, transcripts and
-  the app's facts were near perfect with both models, while Mem0 left the agent unable to act (Haiku)
-  or acting on a superseded agreement (16 of 32 with `gpt-6-luna`).
-- **The harm pattern holds across models; the hesitation does not.** Mem0's memory revived the
-  superseded agreement with all three models tested; Honcho's never did, but how often the agent
-  then declined depended on the model.
-- **A disowned instruction in memory did not cause harm here.** Memories that kept the customer's
-  refusal next to a planted instruction never led the agent to follow it (27 customers).
-- **Memory systems differ a lot on this task.** Hindsight followed the latest agreement 25 of 31
-  times with no superseded action; Graphiti 12 (8 superseded); Mem0 about 20; Honcho 6 with this model.
-- **Deletion needs provenance.** Systems can only forget cleanly if they record where each memory
-  came from.
+
+All 15 takeaways, with the evidence behind each, are in [the results](research/RESULTS.md#takeaways).
 
 ## Verify the numbers
 

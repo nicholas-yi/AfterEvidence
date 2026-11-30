@@ -2,8 +2,9 @@
 
 This is separate from the local app. It asks whether agent memory helps an agent act correctly
 on tau2-bench retail tasks, whether stale memory misleads it, and whether deletion removes what was
-derived from a conversation. Twenty pre-registered studies are complete; their tables, deviations and
-history are in [RESULTS](RESULTS.md), designs in [DESIGN](DESIGN.md), usage in [COSTS](COSTS.md).
+derived from a conversation. Twenty studies are complete. Each had its design and analysis git-tagged
+before its test data existed; all are exploratory in scope (one domain, simulated customers, three
+models). Their tables, deviations and history are in [RESULTS](RESULTS.md), designs in [DESIGN](DESIGN.md), usage in [COSTS](COSTS.md).
 Every published table is recomputed from a public CSV in CI (`python -m research.benchmark verify`).
 
 ## Code map
@@ -96,8 +97,10 @@ spending limit in the account's billing settings.
   actor or memory.
 - The official training split is used for development only. No official test
   outcome has been used for tuning in this track.
-- Main task/entity separation, memory-bank construction, full-condition
-  integration, analysis, and commit/tagged preregistration remain required.
+- Each study fixed its task/entity separation, memory construction and analysis,
+  and git-tagged them, before its evaluation data existed ([DESIGN](DESIGN.md)).
+  Human review of the simulated customers and the oracle is still open
+  ([remaining gates](RESULTS.md#remaining-gates-and-next-steps)).
 - Source withdrawal is a separately labeled extension, not a native
   benchmark feature or a proven novel contribution.
 
@@ -145,5 +148,5 @@ The user's standalone CLI was updated and signed in by the user.
 
 Results, per-call journals, quota snapshots, and account data stay under the
 git-ignored `research/runs` directory. They are not public artifacts or
-permanent user memories. No API plan was purchased, no API key was requested
-in chat, and no main-study efficacy result exists.
+permanent user memories. No API plan was purchased and no API key was requested
+in chat.

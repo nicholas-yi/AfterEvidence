@@ -129,7 +129,8 @@ feasibility gate and on a frozen, committed/tagged protocol.
   too-small-limit attempts failed before inference. Their started journals
   remain, but they are not counted as completed successful model calls.
 - The previous local Qwen pilot completed with ENV reward 0, not a memory win.
-- No registered main experiment or full four-condition result exists yet.
+- At this point no registered experiment had run; the tagged studies and their
+  usage start at [Memory study v1](#memory-study-v1).
 
 ## 2026-11-13 baseline follow-up
 

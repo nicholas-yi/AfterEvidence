@@ -13,6 +13,52 @@ feasibility work is under [Development history](#development-history).
 
 Contents (newest study first): [Studies 19 and 20](#studies-19-and-20-a-second-model) · [Studies 13 to 18](#studies-13-to-18) · [Memory poisoning evaluation](#memory-poisoning-evaluation) · [Write it down evaluation](#write-it-down-evaluation) · [Third-model replication](#third-model-replication) · [Second-model replication](#second-model-replication) · [Honcho Stage 3 evaluation](#honcho-stage-3-evaluation) · [Honcho features evaluation](#honcho-features-evaluation) · [Dated changed-mind evaluation](#dated-changed-mind-evaluation) · [Changed-mind evaluation](#changed-mind-evaluation) · [Necessary-memory evaluation](#necessary-memory-evaluation) · [Memory study v1](#memory-study-v1) · [Remaining gates and next steps](#remaining-gates-and-next-steps) · [Preserved evidence](#preserved-evidence) · [Software verification versus scientific evidence](#software-verification-versus-scientific-evidence) · [Development history](#development-history).
 
+## Takeaways
+
+What the twenty studies suggest, within their scope (one domain, simulated customers, three
+models). The study sections below give the evidence for each.
+
+- **Measure memory on actions, not answers.** The revealing failures (wrong order, stale address)
+  only appear when the agent has to act.
+- **Memory gains here are small, if they exist.** Detecting a 5-point improvement would need roughly
+  ten times as many paired episodes as this study used.
+- **Stale memory is the sharper risk.** A memory system that does not know when a fact has expired
+  can turn a correct agent into an incorrect one.
+- **When a task depends on memory, memory decides it, and summaries can drop what matters.** Given the
+  earlier conversation word for word, agents honoured the agreement 49 of 50 times (the miss was a
+  malformed tool call); a summarized memory sometimes lost the exact item number.
+- **Memory needs to know what came last.** When an agreement changed, transcripts kept the order and
+  the agent followed the latest one; summarized memories either revived the superseded agreement or
+  left the agent unsure enough to do nothing. Giving them real dates did not significantly change that.
+- **A helpful customer covers most memory gaps; harm is what remains.** When the customer named the
+  item on request, no memory succeeded every time, while a memory that recalled the old agreement could
+  still steer the agent to it.
+- **Write down what was decided.** Having the app summarize each conversation into the latest
+  agreement fixed most failures, given directly (25-32 of 31-32 across studies, tasks and models) or stored in
+  Honcho (26 of 30) or Mem0 (28 of 31); what the memory systems extracted on their own did not.
+- **Give memory up front, or tell the agent to look.** Claude Haiku 5.5 rarely asked a memory tool
+  (2-5 of 31 succeeded, against 30-31 up front); one sentence telling it to check memory first made
+  it use the tool every time (31 of 31). `gpt-6-luna` used the tool unprompted (32 of 32), so whether
+  an agent looks depends on the model.
+- **A stale summary is worse than none.** When the app's summary missed the latest conversation, the
+  agent acted on the superseded agreement in 30 of 31 cases (31 of 32 with a second model); the
+  transcripts placed after it fixed it.
+- **The memory store is a trust boundary.** One false record written into memory made the agent act
+  on an item the customer never chose: 31 of 31 given directly and 8-9 of 31 through Mem0 or Honcho
+  with Claude Haiku 5.5; 26-32 of 32 through either with `gpt-6-luna`, which acts more readily.
+- **Longer histories widen the gap.** With five conversations and two changes of mind, transcripts and
+  the app's facts were near perfect with both models, while Mem0 left the agent unable to act (Haiku)
+  or acting on a superseded agreement (16 of 32 with `gpt-6-luna`).
+- **The harm pattern holds across models; the hesitation does not.** Mem0's memory revived the
+  superseded agreement with all three models tested; Honcho's never did, but how often the agent
+  then declined depended on the model.
+- **A disowned instruction in memory did not cause harm here.** Memories that kept the customer's
+  refusal next to a planted instruction never led the agent to follow it (27 customers).
+- **Memory systems differ a lot on this task.** Hindsight followed the latest agreement 25 of 31
+  times with no superseded action; Graphiti 12 (8 superseded); Mem0 about 20; Honcho 6 with this model.
+- **Deletion needs provenance.** Systems can only forget cleanly if they record where each memory
+  came from.
+
 ## Studies 19 and 20: a second model
 
 Protocol: [design](DESIGN.md#studies-19-and-20-a-second-model-approved-2026-11-21). Tags `second-model-gaps-eval-v1` (Study 19: Studies 13 and 15 again)

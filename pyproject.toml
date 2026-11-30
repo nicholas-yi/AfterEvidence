@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "afterevidence"
 version = "0.2.0"
-description = "Local Qwen memory application and offline lifecycle contract tests"
+description = "Forget-Me-Not: a local memory app that revises what it knows when a note changes (the research benchmark lives in research/)"
 requires-python = ">=3.11"
 dependencies = []
 
