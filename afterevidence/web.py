@@ -139,7 +139,11 @@ class LocalHandler(BaseHTTPRequestHandler):
             raise LookupError("Episode operation does not exist.")
 
     def _action(self, path: str) -> None:
-        body, app = self._body(), self.application
+        app = self.application
+        if path == "/api/demo/reset":
+            self._json(app.reset_demo())
+            return
+        body = self._body()
         pack = text_value(body.get("pack"), "Scenario pack", 40)
 
         def field(name: str, label: str, limit: int, default: str | None = None) -> str:
@@ -214,9 +218,15 @@ def create_server(application: Application, port: int = 8765) -> ThreadingHTTPSe
 
 def serve(application: Application, port: int = 8765) -> None:
     server = create_server(application, port)
-    LOGGER.info(
-        "AfterEvidence: http://127.0.0.1:%s (local only; Ctrl+C to stop)", server.server_port
-    )
+    if application.demo_mode:
+        LOGGER.info(
+            "AfterEvidence demo: http://127.0.0.1:%s (zero-Ollama deterministic demo; Ctrl+C to stop)",
+            server.server_port,
+        )
+    else:
+        LOGGER.info(
+            "AfterEvidence: http://127.0.0.1:%s (local only; Ctrl+C to stop)", server.server_port
+        )
     try:
         server.serve_forever()
     except KeyboardInterrupt:

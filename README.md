@@ -36,14 +36,19 @@ with <code>python -m research.figures</code>.</sub>
   full transcripts and app-written facts worked best; summarized memory often revived a superseded
   agreement, and one record injected into memory was acted on.
 
-Two ways in, neither needing a model, an API key or credits:
+Three ways in, none needing an API key, credits, or network access (the interactive demo and
+org-policy fixture need no Ollama install either):
 
 ```powershell
-python -m research.benchmark verify   # recompute every published number from the public CSVs
-python -m afterevidence serve         # the local memory app (needs a local Ollama model)
+python -m research.benchmark verify          # recompute every published number from the public CSVs
+python -m afterevidence serve --demo         # zero-Ollama interactive demo (stale revival, poisoning, deletion)
+python -m afterevidence evaluate-org-policy  # deterministic synthetic org-policy offline fixture (not a τ²-bench study)
 ```
 
-Rerunning the studies themselves needs the pinned benchmark and a model allowance
+For real local-model extraction instead of the deterministic demo model, run
+`python -m afterevidence serve` with an installed [Ollama](https://ollama.com) model
+([local app guide](docs/LOCAL-APP.md)). Rerunning the 20 τ²-bench studies themselves needs the
+pinned benchmark and a model allowance
 ([research setup](research/README.md#reproducibility-and-setup)).
 
 ---
@@ -211,15 +216,29 @@ causes and deviations are in the [results](research/RESULTS.md).
 
 ## Local app
 
-The repository also contains a small local workspace that extracts quoted facts from your notes
-with a local [Ollama](https://ollama.com) model, builds memory from them, and revises that memory
-when a source note is corrected or deleted. A conclusion is withdrawn when a fact it depends on is
-removed, and kept while an alternative supporting source remains. It runs entirely on your machine;
-see [the local app guide](docs/LOCAL-APP.md).
+The repository also contains a small local workspace that extracts quoted facts from your notes,
+builds memory from them, and revises that memory when a source note is corrected or deleted. A
+conclusion is withdrawn when a fact it depends on is removed, and kept while an alternative
+supporting source remains. It runs entirely on your machine; see [the local app guide](docs/LOCAL-APP.md).
+
+- **Zero-Ollama interactive demo (`--demo`):** runs with a deterministic local mock model and
+  pre-seeded cases so anyone can inspect (a) stale-memory revival on a superseded agreement,
+  (b) poisoned/injected memory record detection and quarantine, and (c) verified deletion where
+  derived state disappears while unrelated memories stay intact — no Ollama install, API keys, or
+  network access required.
+- **Deterministic synthetic org-policy fixture (`evaluate-org-policy`):** a self-contained,
+  non-retail offline evaluation slice modeling scattered internal org memos (superseded policy
+  updates, conflicting guidance across notes, injected memo records, and verified deletion of a
+  retracted memo). It is a deterministic synthetic development fixture for offline lifecycle
+  checks and is **strictly separate from the 20 pre-registered τ²-bench studies** above.
+- **Local Ollama mode:** extracts and consolidates your own notes with an installed
+  [Ollama](https://ollama.com) model (`qwen3.5:4b` by default).
 
 ```powershell
-python -m afterevidence doctor
-python -m afterevidence serve
+python -m afterevidence serve --demo         # zero-Ollama interactive walkthrough (http://127.0.0.1:8765)
+python -m afterevidence evaluate-org-policy  # deterministic synthetic org-policy fixture (offline, $0)
+python -m afterevidence doctor               # check local Ollama for real-model mode
+python -m afterevidence serve                # local Ollama-backed workspace
 ```
 
 ## Limitations

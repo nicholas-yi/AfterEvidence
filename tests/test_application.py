@@ -434,7 +434,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(episode.extraction_status, "error")
         self.assertIn("unavailable", episode.error)
 
-    def test_all_five_packs_have_real_rule_actions(self) -> None:
+    def test_all_packs_have_real_rule_actions(self) -> None:
         scenarios = {
             "project": {"owner": ("Morgan", "a"), "deadline": ("2026-12-04", "b")},
             "support": {
@@ -455,6 +455,11 @@ class ApplicationTests(unittest.TestCase):
                 "verified_version": ("1.0", "b"),
                 "procedure": ("restart the worker", "c"),
             },
+            "policy": {
+                "approval_tier": ("VP Legal", "a"),
+                "effective_date": ("2026-09-01", "b"),
+                "policy_status": ("active", "c"),
+            },
         }
         self.assertEqual(set(scenarios), {pack.id for pack in PACKS})
         for pack, facts in scenarios.items():
@@ -462,6 +467,28 @@ class ApplicationTests(unittest.TestCase):
             self.assertTrue(candidates, pack)
             self.assertFalse(warnings)
             self.assertTrue(set(candidates[0].premises) <= {value[1] for value in facts.values()})
+        retracted, warnings = plans(
+            "policy",
+            "Travel Policy",
+            {
+                "approval_tier": ("Finance Ops", "a"),
+                "effective_date": ("2026-09-01", "b"),
+                "policy_status": ("retracted", "c"),
+            },
+        )
+        self.assertFalse(warnings)
+        self.assertIn("Do not apply", retracted[0].text)
+        bad_date, date_warnings = plans(
+            "policy",
+            "Travel Policy",
+            {
+                "approval_tier": ("Finance Ops", "a"),
+                "effective_date": ("next quarter", "b"),
+                "policy_status": ("active", "c"),
+            },
+        )
+        self.assertEqual(bad_date, [])
+        self.assertTrue(date_warnings)
 
     def test_every_field_has_an_explicit_semantic_description(self) -> None:
         for pack in PACKS:

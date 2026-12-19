@@ -93,6 +93,7 @@ def evaluate_application(
                     "tutoring": {"topic", "assessment_score", "assessment_independent"},
                     "research": {"result", "evidence_status", "dataset"},
                     "operations": {"dependency_version", "verified_version", "procedure"},
+                    "policy": {"approval_tier", "effective_date", "policy_status"},
                 }[pack.id]
                 checks: dict[str, bool] = {
                     "expected_fields_extracted": expected_relations <= relations,

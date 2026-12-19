@@ -2,6 +2,9 @@
 
 const byId = (id) => document.getElementById(id);
 let packs = [];
+let demoMode = false;
+let demoCases = [];
+let activeDemoCase = "";
 let currentPack = "project";
 let snapshot = null;
 let token = "";
@@ -42,8 +45,12 @@ function setBusy(change) {
   byId("activity").hidden = pending === 0;
   byId("note-form").setAttribute("aria-busy", String(pending > 0));
   byId("ask-form").setAttribute("aria-busy", String(pending > 0));
-  for (const id of ["wake", "sleep", "load-example", "ask", "subject"]) byId(id).disabled = pending > 0;
+  for (const id of ["wake", "sleep", "load-example", "ask", "subject", "reset-demo"]) {
+    const element = byId(id);
+    if (element) element.disabled = pending > 0;
+  }
   for (const button of byId("packs").querySelectorAll("button")) button.disabled = pending > 0;
+  for (const button of byId("demo-cases").querySelectorAll("button")) button.disabled = pending > 0;
 }
 
 async function api(path, method = "GET", data = null) {
@@ -73,15 +80,68 @@ async function operation(message, task, mutation = false) {
   }
 }
 
+async function selectDemoCase(demoCase) {
+  activeDemoCase = demoCase.id;
+  currentPack = demoCase.pack;
+  snapshot = null;
+  const pack = activePack();
+  if (pack) {
+    byId("pack-label").textContent = pack.title.toUpperCase();
+    byId("pack-description").textContent = pack.description;
+    byId("note-text").placeholder = pack.examples[0];
+  }
+  byId("subject").value = demoCase.subject;
+  byId("question").value = demoCase.question;
+  byId("answer-mode").value = demoCase.mode || "repaired";
+  byId("demo-hint").textContent = demoCase.hint || "";
+  byId("error").hidden = true;
+  notify("");
+  clearAnswer("Inspect the seeded sources and claims, then click Ask or try a revision/deletion.");
+  renderPacks();
+  renderDemoCases();
+  try { await refresh(true); } catch (error) { showError(error); }
+}
+
+function renderDemoCases() {
+  const bar = byId("demo-bar");
+  bar.hidden = !demoMode || !demoCases.length;
+  if (bar.hidden) return;
+  byId("demo-cases").replaceChildren(...demoCases.map((demoCase) => {
+    const button = node("button", demoCase.label);
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(demoCase.id === activeDemoCase));
+    button.disabled = pending > 0;
+    button.addEventListener("click", () => { selectDemoCase(demoCase); });
+    return button;
+  }));
+}
+
 async function checkModel() {
   const status = await api("/api/status");
   token = status.csrf_token;
   packs = status.packs;
+  demoMode = Boolean(status.demo_mode);
+  demoCases = Array.isArray(status.demo_cases) ? status.demo_cases : [];
   const badge = byId("model-status");
-  badge.textContent = status.model_available ? `${status.model} / local` : "Local model unavailable";
-  badge.className = status.model_available ? "pill" : "pill bad";
-  if (!status.model_available) showError(new Error(status.model_error));
+  if (demoMode) {
+    badge.textContent = `${status.model} / zero-Ollama demo`;
+    badge.className = "pill";
+    byId("runtime-subtitle").textContent = "Zero-Ollama deterministic demo. No network or API keys.";
+    const preview = byId("preview-note-text");
+    preview.replaceChildren(
+      document.createTextNode("Interactive demo mode"),
+      document.createElement("br"),
+      node("small", "Deterministic local mock model; no Ollama required."),
+    );
+    byId("wake").textContent = "Add note + extract (demo)";
+    byId("ask").textContent = "Ask demo model";
+  } else {
+    badge.textContent = status.model_available ? `${status.model} / local` : "Local model unavailable";
+    badge.className = status.model_available ? "pill" : "pill bad";
+    if (!status.model_available) showError(new Error(status.model_error));
+  }
   renderPacks();
+  renderDemoCases();
 }
 
 function renderPacks() {
@@ -373,9 +433,16 @@ byId("delete-session").addEventListener("click", () => {
   }, true);
 });
 
+byId("reset-demo").addEventListener("click", () => operation("Resetting deterministic demo fixtures...", async () => {
+  await api("/api/demo/reset", "POST", {});
+  const target = demoCases.find((item) => item.id === activeDemoCase) || demoCases[0];
+  if (target) await selectDemoCase(target);
+  notify("Demo fixtures reset to their initial seeded state.");
+}, true));
+
 byId("check-model").addEventListener("click", async () => {
   byId("error").hidden = true;
-  try { await checkModel(); notify("Local Ollama status refreshed."); } catch (error) { showError(error); }
+  try { await checkModel(); notify(demoMode ? "Zero-Ollama demo status refreshed." : "Local Ollama status refreshed."); } catch (error) { showError(error); }
 });
 byId("subject").addEventListener("change", () => { clearAnswer("Subject changed. Ask from its current evidence."); renderState(); });
 byId("show-inactive").addEventListener("change", renderState);
@@ -384,12 +451,16 @@ async function initialize() {
   setBusy(1);
   try {
     await checkModel();
-    const pack = activePack();
-    byId("pack-label").textContent = pack.title.toUpperCase();
-    byId("pack-description").textContent = pack.description;
-    byId("question").value = pack.question;
-    byId("note-text").placeholder = pack.examples[0];
-    await refresh(true);
+    if (demoMode && demoCases.length) {
+      await selectDemoCase(demoCases[0]);
+    } else {
+      const pack = activePack();
+      byId("pack-label").textContent = pack.title.toUpperCase();
+      byId("pack-description").textContent = pack.description;
+      byId("question").value = pack.question;
+      byId("note-text").placeholder = pack.examples[0];
+      await refresh(true);
+    }
   } finally { setBusy(-1); }
   setInterval(async () => { try { await refresh(); } catch (error) { showError(error); } }, 3000);
 }

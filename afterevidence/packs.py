@@ -100,6 +100,20 @@ PACKS = (
         "Correction: Service Pine currently uses dependency version 1.0.",
         "Should the remembered procedure be trusted for the current dependency version?",
     ),
+    Pack(
+        "policy",
+        "Org policy memos",
+        "Track scattered internal policy memos, superseded guidance, conflicts, and retractions.",
+        ("policy_status", "approval_tier", "effective_date", "owner", "scope", "retention_days"),
+        "Vendor Review Policy",
+        (
+            "Vendor Review Policy requires approval tier of VP Legal.",
+            "Vendor Review Policy has an effective date of 2026-09-01.",
+            "Vendor Review Policy has a policy status of active.",
+        ),
+        "Correction: Vendor Review Policy requires approval tier of General Counsel.",
+        "What approval tier is currently required under Vendor Review Policy?",
+    ),
 )
 
 
@@ -133,6 +147,40 @@ class Plan:
     premises: tuple[str, ...]
 
 
+def _policy_plan(
+    subject: str, facts: dict[str, tuple[str, str]]
+) -> tuple[list[Plan], list[str]]:
+    try:
+        date.fromisoformat(facts["effective_date"][0])
+    except ValueError:
+        return [], [
+            "Use an explicit ISO date (YYYY-MM-DD) for a rule-based policy guidance check."
+        ]
+    status = facts["policy_status"][0]
+    tier = facts["approval_tier"][0]
+    effective = facts["effective_date"][0]
+    premises = (
+        facts["approval_tier"][1],
+        facts["effective_date"][1],
+        facts["policy_status"][1],
+    )
+    if status.casefold() in {"retracted", "superseded", "revoked", "inactive"}:
+        return [
+            Plan(
+                f"Do not apply {subject} ({status} as of {effective}); verify current org guidance "
+                f"before routing to {tier}.",
+                premises,
+            )
+        ], []
+    return [
+        Plan(
+            f"Route {subject} requests to {tier} (policy {status} since {effective}); "
+            "verify current scope before acting.",
+            premises,
+        )
+    ], []
+
+
 def plans(
     pack_id: str, subject: str, facts: dict[str, tuple[str, str]]
 ) -> tuple[list[Plan], list[str]]:
@@ -145,12 +193,15 @@ def plans(
         "tutoring": {"topic", "assessment_independent"},
         "research": {"result", "evidence_status"},
         "operations": {"dependency_version", "verified_version", "procedure"},
+        "policy": {"approval_tier", "effective_date", "policy_status"},
     }[pack_id]
     missing = required - facts.keys()
     if missing:
         return [], [
             f"{subject}: rule plan needs {', '.join(sorted(missing))}. Check the source and extraction."
         ]
+    if pack_id == "policy":
+        return _policy_plan(subject, facts)
 
     def add(text: str, *relations: str) -> None:
         result.append(Plan(text, tuple(facts[key][1] for key in relations)))

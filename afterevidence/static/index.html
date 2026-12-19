@@ -20,7 +20,7 @@
     </div>
     <div class="runtime"><span id="model-status" class="pill" aria-live="polite">Checking Ollama</span>
       <button id="check-model" class="quiet" type="button">Check connection</button>
-      <small>Local inference. Actions stay yours.</small></div>
+      <small id="runtime-subtitle">Local inference. Actions stay yours.</small></div>
   </header>
   <main id="main-content" tabindex="-1">
     <section class="intro" aria-label="About this workspace">
@@ -29,7 +29,17 @@
         <p class="subtitle">A quiet place to inspect what your agent remembers,<br class="desktop-break"> where it came from, and what needs to change.</p>
       </div>
       <div class="preview-note"><span class="preview-dot" aria-hidden="true"></span>
-        <span>Development preview<br><small>Source-linked does not mean verified.</small></span></div>
+        <span id="preview-note-text">Development preview<br><small>Source-linked does not mean verified.</small></span></div>
+    </section>
+    <section id="demo-bar" class="demo-bar" aria-label="Guided demo cases" hidden>
+      <div class="demo-bar-top">
+        <div>
+          <p class="eyebrow">GUIDED DEMO CASES (ZERO-OLLAMA, DETERMINISTIC)</p>
+          <p id="demo-hint" class="muted"></p>
+        </div>
+        <button id="reset-demo" type="button" class="secondary">Reset demo fixtures</button>
+      </div>
+      <div id="demo-cases" class="demo-cases"></div>
     </section>
     <nav id="packs" class="packs" aria-label="Use-case packs"></nav>
     <section class="workspace-bar" aria-label="Workspace controls">

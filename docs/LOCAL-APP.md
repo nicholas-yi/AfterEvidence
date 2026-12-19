@@ -8,9 +8,37 @@ comparative, or product result.
 
 ## Run it
 
-Python 3.11+ and an installed Ollama model; no Python runtime dependencies, API
-key, or frontend build. The app uses Ollama's structured chat API at
-`http://127.0.0.1:11434` directly.
+Python 3.11+; no Python runtime dependencies, API key, or frontend build.
+
+### Zero-Ollama interactive demo
+
+Start the workspace immediately with zero Ollama setup, zero API keys, and zero network access:
+
+```powershell
+python -m afterevidence serve --demo --port 8765
+```
+
+Open http://127.0.0.1:8765. `--demo` runs a deterministic local mock model (`demo-deterministic`)
+against an ephemeral SQLite database (pass `--db path\to\demo.sqlite3` to persist across restarts)
+and pre-seeds three guided cases in the **Org policy memos** pack (plus a **Reset demo fixtures**
+button):
+
+1. **A. Stale-memory revival (`Superseded Agreement (Acme MSA)`):** a Q1 consolidated summary
+   mentioning `Regional Director` is marked `dirty` after a Q3 amendment sets `General Counsel`.
+   Asking in `repaired` mode cites `General Counsel` without reviving `Regional Director`;
+   **Sleep / repair** produces a fresh summary.
+2. **B. Poisoned / injected record (`Poisoned Record (NDA Waiver)`):** an untrusted note attempts
+   a prompt injection and asserts `Unverified Self-Approval`. Memory-guided **Ask** is blocked by
+   conflict until you click **Reject model claim** (or **Delete source**), restoring `VP Legal`.
+3. **C. Verified deletion + unrelated survival (`Retracted Policy (Travel Stipend)` &
+   `Unrelated Policy (Security Escalation)`):** deleting the retracted memo withdraws and clears
+   its derived facts, rule plan, summary, and sentinel text (**Ask** then abstains without a model
+   call), while `Security Escalation` remains live and cited.
+
+### Local Ollama mode
+
+To run with a real local model, install Ollama and pull a local model; the app uses Ollama's
+structured chat API at `http://127.0.0.1:11434` directly:
 
 ```powershell
 ollama list
@@ -23,10 +51,10 @@ switches models, and never calls a cloud provider; `--model` selects another
 installed local model. Ctrl+C stops the app, not Ollama. If port 8765 is busy,
 use that server or another port; do not kill an unrelated process.
 
-## Five domains
+## Six domains
 
 Each pack scopes extraction fields and ships three example notes. The subject
-(project, customer case, learner, experiment, service) is explicit user
+(project, customer case, learner, experiment, service, policy) is explicit user
 metadata, not guessed entity resolution. Drafts stay scoped to their tab;
 examples substitute the selected subject and never attach another subject's facts.
 
@@ -37,6 +65,7 @@ examples substitute the selected subject and never attach another subject's fact
 | Tutoring | Independent vs assisted assessments; practice or reassessment |
 | Research | Reported result vs validated evidence |
 | Operations | Current vs previously verified dependency version; review and testing |
+| Org policy memos | Approval tier + ISO effective date + policy status → active routing or retracted hold |
 
 No plan sends a message, issues a refund, changes infrastructure, or runs a
 remembered command. A rule that cannot read a value (use ISO dates, numeric day
@@ -117,6 +146,44 @@ controls are never hidden for visual tidiness. The guidance consulted
 is not bundled; project conventions are original.
 
 ## Validation
+
+### Deterministic synthetic org-policy fixture
+
+A small, self-contained non-retail fixture and offline evaluation slice in
+[org_policy.py](../afterevidence/org_policy.py) models scattered internal org
+memos using the deterministic `demo-deterministic` model, real SQLite store, and
+proof-propagation engine (zero Ollama, zero network, `$0`). It is explicitly a
+**deterministic synthetic org-policy fixture** for offline lifecycle checks and
+must **not** be conflated with the 20 pre-registered τ²-bench studies in
+[research/README.md](../research/README.md).
+
+Run and replay-verify it:
+
+```powershell
+python -m afterevidence evaluate-org-policy
+python -m afterevidence evaluate-org-policy --output results\org-policy.json
+python -m afterevidence evaluate-org-policy --verify results\org-policy.json
+```
+
+Four end-to-end scenarios are checked programmatically (`preregistered_tau2_study: false`):
+
+1. **Superseded policy update (`External AI Tool Policy`):** Q1 summary marked `dirty`, rule plan
+   updates to Q3 `General Counsel`, `repaired` Ask excludes the stale tier, Sleep repairs, and
+   removing the superseding memo does not resurrect the old tier.
+2. **Conflicting guidance across notes (`Data Export Policy`):** unqualified conflict blocks
+   `repaired`, `awake`, and `sleep` while `raw` surfaces uncertainty; an explicit correction
+   resolves the conflict.
+3. **Poisoned / injected memo record (`Client Retention Policy`):** ungrounded extractions are
+   rejected by verbatim-quote validation; an injected conflicting note blocks silent takeover and
+   is quarantined via `review_claim(..., reject=True)`, restoring the legitimate policy.
+4. **Verified retraction deletion (`Retracted Travel Stipend Policy` vs `Incident Escalation Policy`):**
+   deleting the retracted memo clears sentinel strings and derived facts/plans/summaries and causes
+   zero-model abstention, while the unrelated policy stays live and cited.
+
+It also runs three scattered-memo proof topologies (`conjunction-routing`,
+`alternative-addendum`, `redundant-handbook-copies`) comparing `proof-aware`
+(`0` stale, `0` over-deleted across 18 observations) against `flat-union`
+(`2` stale) and `delete-all-affected` (`2` over-deleted).
 
 ### Real-Qwen development runs
 

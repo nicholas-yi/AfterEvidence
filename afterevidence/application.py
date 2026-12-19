@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Protocol
 
 from .ollama import OllamaError, Reply
@@ -35,6 +36,11 @@ FIELD_HINTS = {
     "test_status": "explicit test outcome, not inferred from a version number",
     "refund_window_days": "permitted refund window, not the request age",
     "request_age_days": "age of this request, not the policy window",
+    "policy_status": "explicit status of the policy memo, such as active, superseded, or retracted",
+    "approval_tier": "explicit approval authority or sign-off tier required by the policy",
+    "effective_date": "explicit policy effective date, preferably a source-written YYYY-MM-DD date",
+    "scope": "explicit teams, document classes, or workflows covered by the policy",
+    "retention_days": "explicit retention period in days stated in the policy",
 }
 
 
@@ -162,9 +168,26 @@ def parse_cards(data: dict[str, object], fact_ids: set[str]) -> tuple[Card, ...]
 
 
 class Application:
-    def __init__(self, store: Store, model: Model):
+    def __init__(
+        self,
+        store: Store,
+        model: Model,
+        *,
+        demo_mode: bool = False,
+        demo_cases: tuple[dict[str, object], ...] = (),
+        demo_reset: Callable[[], None] | None = None,
+    ):
         self.store = store
         self.model = model
+        self.demo_mode = demo_mode
+        self.demo_cases = demo_cases
+        self._demo_reset = demo_reset
+
+    def reset_demo(self) -> dict[str, object]:
+        if not self.demo_mode or self._demo_reset is None:
+            raise LookupError("Route does not exist.")
+        self._demo_reset()
+        return {"status": "reset", "demo_mode": True}
 
     def status(self) -> dict[str, object]:
         try:
@@ -185,6 +208,8 @@ class Application:
             "packs": [pack.public() for pack in PACKS],
             "external_spend_limit_usd": 0,
             "training_implemented": False,
+            "demo_mode": self.demo_mode,
+            "demo_cases": list(self.demo_cases),
         }
 
     def extract(self, episode_id: str) -> dict[str, object]:
