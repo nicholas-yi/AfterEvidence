@@ -147,15 +147,11 @@ class Plan:
     premises: tuple[str, ...]
 
 
-def _policy_plan(
-    subject: str, facts: dict[str, tuple[str, str]]
-) -> tuple[list[Plan], list[str]]:
+def _policy_plan(subject: str, facts: dict[str, tuple[str, str]]) -> tuple[list[Plan], list[str]]:
     try:
         date.fromisoformat(facts["effective_date"][0])
     except ValueError:
-        return [], [
-            "Use an explicit ISO date (YYYY-MM-DD) for a rule-based policy guidance check."
-        ]
+        return [], ["Use an explicit ISO date (YYYY-MM-DD) for a rule-based policy guidance check."]
     status = facts["policy_status"][0]
     tier = facts["approval_tier"][0]
     effective = facts["effective_date"][0]
